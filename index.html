@@ -1,546 +1,307 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PDA College Mini Map & Navigation Prototype</title>
-
-    <!-- Leaflet CSS and JS CDN Links -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-    <!-- External CSS Stylesheet -->
-    <link rel="stylesheet" href="style.css" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDA College Mini Map & Navigation Prototype</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="style.css" />
 </head>
 <body>
-
-    <!-- Attractive Welcome Front Screen -->
-    <div id="welcome-screen">
-        <div class="welcome-card">
-            <div class="mascot-wrapper" aria-hidden="true">
-                <svg class="welcome-doll" viewBox="0 0 140 150" width="118" height="126" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="70" cy="75" r="58" fill="rgba(22, 163, 74, 0.16)" />
-                    <path d="M36 58 C34 26, 106 26, 104 58 L108 92 C108 98, 96 98, 94 90 L46 90 C44 98, 32 98, 32 92 Z" fill="#1e293b" />
-                    <path d="M46 92 L94 92 L102 132 C102 136, 38 136, 38 132 Z" fill="#16a34a" />
-                    <path d="M58 92 L70 105 L82 92 Z" fill="#bbf7d0" />
-                    <path d="M46 96 C34 102, 30 114, 36 120" stroke="#fde68a" stroke-width="9" stroke-linecap="round" fill="none" />
-                    <g class="doll-arm">
-                        <path d="M94 96 C108 86, 116 72, 114 58" stroke="#fde68a" stroke-width="9" stroke-linecap="round" fill="none" />
-                        <circle cx="114" cy="56" r="5.5" fill="#fde68a" />
-                    </g>
-                    <circle cx="70" cy="58" r="28" fill="#fde68a" />
-                    <path d="M42 54 C44 32, 96 32, 98 54 C88 44, 76 44, 70 50 C62 44, 50 44, 42 54 Z" fill="#1e293b" />
-                    <circle cx="92" cy="36" r="6" fill="#38bdf8" />
-                    <circle cx="99" cy="41" r="5" fill="#38bdf8" />
-                    <circle cx="60" cy="60" r="3.5" fill="#0f172a" />
-                    <circle cx="80" cy="60" r="3.5" fill="#0f172a" />
-                    <circle cx="61" cy="59" r="1.2" fill="#ffffff" />
-                    <circle cx="81" cy="59" r="1.2" fill="#ffffff" />
-                    <ellipse cx="53" cy="66" rx="4.5" ry="2.5" fill="#fda4af" opacity="0.75" />
-                    <ellipse cx="87" cy="66" rx="4.5" ry="2.5" fill="#fda4af" opacity="0.75" />
-                    <path d="M63 68 Q70 75 77 68" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" fill="none" />
-                </svg>
-                <span class="wave-badge">👋</span>
-            </div>
-
-            <div class="welcome-greeting">Welcome 👋</div>
-            <h1 class="welcome-title">Ready to find your target?</h1>
-            <p class="welcome-subtitle">
-                Poojya Doddappa Appa College of Engineering • Please select who you are to continue:
-            </p>
-
-            <!-- Visitor Role Tabs -->
-            <div class="role-tabs" role="tablist" aria-label="Visitor Role">
-                <button type="button" class="role-tab" data-role="Student">Student</button>
-                <button type="button" class="role-tab" data-role="Parent">Parent</button>
-                <button type="button" class="role-tab" data-role="Fresher">Fresher</button>
-                <button type="button" class="role-tab" data-role="Faculty">Faculty</button>
-                <button type="button" class="role-tab" data-role="Other">Other</button>
-            </div>
-
-            <!-- Name Prompt Area (Shown only after clicking a role tab) -->
-            <div id="name-prompt-box" class="name-prompt-box" style="display: none;">
-                <label id="visitor-name-label" for="visitor-name-input" class="name-label">
-                    Enter your name:
-                </label>
-                <div class="name-input-row">
-                    <input
-                        type="text"
-                        id="visitor-name-input"
-                        class="name-input"
-                        placeholder="Type your name (e.g., Soumya)"
-                    />
-                    <button type="button" id="submit-name-btn" class="submit-name-btn">
-                        Submit
-                    </button>
-                </div>
-            </div>
-
-            <!-- Personalized Welcome Banner After Name Submission -->
-            <div id="personalized-banner" class="personalized-banner" style="display: none;"></div>
-
-            <!-- Hidden until role + name are submitted -->
-            <button id="enter-map-btn" type="button" class="enter-map-btn" style="display: none;">
-                Explore Campus Map ➔
-            </button>
-        </div>
-    </div>
-
-    <!-- Top-Left Floating HUD -->
-    <div class="top-hud">
-        <div class="brand-row">
-            <div class="pulse-dot"></div>
-            <div>
-                <h1 id="hud-title">PDA College Spatial Navigator</h1>
-                <h2 id="hud-subtitle">A* Pathfinding • Campus Graph Engine</h2>
-            </div>
-        </div>
-        <div class="stats-strip">
-            <div class="stat-chip"><span>Optimal:</span><strong id="stat-dist">--</strong></div>
-            <div class="stat-chip"><span>Walk:</span><strong id="stat-time">--</strong></div>
-            <div class="stat-chip"><span>Hops:</span><strong id="stat-hops">--</strong></div>
-        </div>
-    </div>
-
-    <!-- Main Satellite Map Container -->
-    <div id="map"></div>
-
-    <!-- Bottom Floating Control Dock -->
-    <div id="dashboard">
-        <div class="left-panel">
-            <div id="route-output">Computing optimal path...</div>
-        </div>
-
-        <div class="right-panel">
-            <div class="control-group">
-                <label for="start-select">Start Location</label>
-                <select id="start-select" onchange="updateRoute()">
-                    <option value="main_gate">Main Gate</option>
-                    <option value="canara_bank">Canara Bank</option>
-                    <option value="clock_tower">Clock Tower</option>
-                    <option value="cse_dept">CSE Department</option>
-                    <option value="library">PDA Library</option>
-                    <option value="mech_dept">Mechanical Dept</option>
-                    <option value="ece_dept">Electronics Dept</option>
-                    <option value="civil_dept">Civil Dept</option>
-                    <option value="canteen">College Canteen</option>
-                </select>
-            </div>
-
-            <div class="control-group">
-                <label for="dest-select">Destination</label>
-                <select id="dest-select" onchange="updateRoute()">
-                    <option value="cse_dept">CSE Department</option>
-                    <option value="library">PDA Library</option>
-                    <option value="mech_dept">Mechanical Dept</option>
-                    <option value="ece_dept">Electronics Dept</option>
-                    <option value="civil_dept">Civil Dept</option>
-                    <option value="canteen">College Canteen</option>
-                    <option value="clock_tower">Clock Tower</option>
-                </select>
-            </div>
-
-            <button id="alt-toggle-btn" class="qr-btn" style="background: rgba(30, 41, 59, 0.95); color: #38bdf8; border-color: rgba(56, 189, 248, 0.5);" onclick="toggleAlternatives()">Show Alternatives</button>
-
-            <button class="qr-btn" onclick="openQRCodeModal()">Mobile QR</button>
-        </div>
-    </div>
-
-    <!-- Modal Popup for Photos & QR -->
-    <div id="modal-overlay">
-        <div id="modal-content">
-            <h3 id="modal-title" style="color: #34d399; margin: 0 0 12px 0;">Campus View</h3>
-
-            <img id="modal-image" src="" alt="Campus Building" style="max-width: 100%; max-height: 320px; height: auto; object-fit: contain; border-radius: 8px; display: none; margin: 0 auto 16px auto;" />
-
-            <div id="qr-container" style="display: none; padding: 10px;">
-                <p style="color: #cbd5e1; font-size: 13px; margin-bottom: 12px;">Scan to open the PDA Mini Map on your phone:</p>
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://naguresoumya-coder.github.io/pda-mini-map/" alt="QR Code" style="border-radius: 8px;" />
-            </div>
-
-            <div>
-                <button class="close-btn" onclick="closeModal()">Close</button>
-            </div>
-        </div>
-    </div>
-    <script>
-        let selectedRole = "";
-        let visitorName = "";
-        let isVerifiedVisitor = false;
-
-        function refreshMapView() {
-            if (typeof initMap === "function" && !window.campusMapInstance) {
-                initMap();
-            }
-            if (window.campusMapInstance) {
-                window.campusMapInstance.invalidateSize(true);
-            }
-        }
-
-        function setupWelcomeFlow() {
-            const roleButtons = document.querySelectorAll('.role-tab');
-            const promptBox = document.getElementById('name-prompt-box');
-            const labelEl = document.getElementById('visitor-name-label');
-            const inputEl = document.getElementById('visitor-name-input');
-            const submitBtn = document.getElementById('submit-name-btn');
-            const bannerEl = document.getElementById('personalized-banner');
-            const enterBtn = document.getElementById('enter-map-btn');
-            const hudSubtitle = document.getElementById('hud-subtitle');
-
-            function applyGreeting() {
-                const cleanName = inputEl ? inputEl.value.trim() : "";
-                if (!selectedRole || !cleanName) {
-                    if (inputEl) inputEl.focus();
-                    return;
-                }
-                visitorName = cleanName;
-                isVerifiedVisitor = true;
-                const greetingMessage = "Welcome, " + visitorName + " (" + selectedRole + ")!";
-
-                if (bannerEl) {
-                    bannerEl.textContent = greetingMessage + " Ready to find your target?";
-                    bannerEl.style.display = "block";
-                }
-                if (enterBtn) {
-                    enterBtn.style.display = "inline-block";
-                }
-                if (hudSubtitle) {
-                    hudSubtitle.textContent = greetingMessage + " • A* Campus Graph Engine";
-                }
-            }
-
-            roleButtons.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    selectedRole = btn.getAttribute('data-role') || "Visitor";
-                    roleButtons.forEach(t => t.classList.remove('active'));
-                    btn.classList.add('active');
-
-                    if (labelEl) {
-                        labelEl.textContent = "Please enter your name (" + selectedRole + "):";
-                    }
-                    if (promptBox) {
-                        promptBox.style.display = "block";
-                    }
-
-                    if (isVerifiedVisitor && visitorName) {
-                        applyGreeting();
-                    } else if (inputEl) {
-                        inputEl.focus();
-                    }
-                });
-            });
-
-            if (inputEl) {
-                inputEl.addEventListener('input', () => {
-                    isVerifiedVisitor = false;
-                    if (enterBtn) enterBtn.style.display = "none";
-                    if (bannerEl) bannerEl.style.display = "none";
-                });
-
-                inputEl.addEventListener('keydown', (event) => {
-                    if (event.key === 'Enter') {
-                        event.preventDefault();
-                        applyGreeting();
-                    }
-                });
-            }
-
-            if (submitBtn) {
-                submitBtn.addEventListener('click', applyGreeting);
-            }
-
-            if (enterBtn) {
-                enterBtn.addEventListener('click', () => {
-                    if (!isVerifiedVisitor || !selectedRole || !visitorName) return;
-                    const welcomeEl = document.getElementById('welcome-screen');
-                    if (!welcomeEl) return;
-                    refreshMapView();
-                    welcomeEl.classList.add('fade-out');
-                    setTimeout(() => {
-                        welcomeEl.style.display = "none";
-                        refreshMapView();
-                        setTimeout(refreshMapView, 150);
-                    }, 420);
-                });
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', setupWelcomeFlow);
-    </script>
-
-    <script>
-        const campusNodes = {
-            'main_gate':   { name: "Main Gate",        lat: 17.315551, lng: 76.833042, image: "images/gate.jpeg" },
-            'canara_bank': { name: "Canara Bank",      lat: 17.314940, lng: 76.834240, image: "images/bank.jpeg" },
-            'clock_tower': { name: "Clock Tower",      lat: 17.315180, lng: 76.834150, image: "images/clock.jpeg" },
-            'cse_dept':    { name: "CSE Department",   lat: 17.315572, lng: 76.834229, image: "images/cs.jpeg" },
-            'library':     { name: "PDA Library",      lat: 17.314671, lng: 76.834770, image: "images/lib.jpeg" },
-            'mech_dept':   { name: "Mechanical Dept",  lat: 17.315307, lng: 76.835831, image: "images/mech.jpeg" },
-            'ece_dept':    { name: "Electronics Dept", lat: 17.315637, lng: 76.835071, image: "images/ele.jpeg" },
-            'civil_dept':  { name: "Civil Dept",       lat: 17.314975, lng: 76.835164, image: "images/civil.jpeg" },
-            'canteen':     { name: "College Canteen",  lat: 17.314597, lng: 76.835683, image: "images/canteen.jpeg" }
-        };
-
-        const campusBuildings = {
-            'main_gate': {
-                coords: [[17.31560, 76.83310], [17.31560, 76.83298], [17.31550, 76.83298], [17.31550, 76.83310]],
-                color: "#FF9800"
-            },
-            'canara_bank': {
-                coords: [[17.31500, 76.83430], [17.31500, 76.83418], [17.31488, 76.83418], [17.31488, 76.83430]],
-                color: "#E91E63"
-            },
-            'clock_tower': {
-                coords: [[17.31523, 76.83420], [17.31523, 76.83410], [17.31513, 76.83410], [17.31513, 76.83420]],
-                color: "#9C27B0"
-            },
-            'cse_dept': {
-                coords: [[17.31564, 76.83430], [17.31564, 76.83416], [17.31550, 76.83416], [17.31550, 76.83430]],
-                color: "#4CAF50"
-            },
-            'library': {
-                coords: [[17.31474, 76.83485], [17.31474, 76.83469], [17.31460, 76.83469], [17.31460, 76.83485]],
-                color: "#2196F3"
-            },
-            'mech_dept': {
-                coords: [[17.31538, 76.83591], [17.31538, 76.83575], [17.31523, 76.83575], [17.31523, 76.83591]],
-                color: "#FF5722"
-            },
-            'ece_dept': {
-                coords: [[17.31571, 76.83515], [17.31571, 76.83499], [17.31557, 76.83499], [17.31557, 76.83515]],
-                color: "#00BCD4"
-            },
-            'civil_dept': {
-                coords: [[17.31505, 76.83524], [17.31505, 76.83508], [17.31490, 76.83508], [17.31490, 76.83524]],
-                color: "#8BC34A"
-            },
-            'canteen': {
-                coords: [[17.31467, 76.83576], [17.31467, 76.83560], [17.31453, 76.83560], [17.31453, 76.83576]],
-                color: "#FFEB3B"
-            }
-        };
-
-        let map, optimalLayer = null, focusLayer = null;
-        let altLayers = [];
-        let lastRouteData = null;
-        let showAlternatives = false;
-
-        function initMap() {
-            if (typeof L === "undefined" || window.campusMapInstance) return;
-            map = L.map('map', {
-                center: [17.31515, 76.83440],
-                zoom: 17.5,
-                zoomControl: true,
-                attributionControl: false
-            });
-            window.campusMapInstance = map;
-
-            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-                maxZoom: 20,
-                attribution: 'Tiles &copy; Esri'
-            }).addTo(map);
-
-            Object.keys(campusBuildings).forEach(key => {
-                const bldg = campusBuildings[key];
-                const nodeInfo = campusNodes[key];
-                const polygon = L.polygon(bldg.coords, {
-                    color: bldg.color,
-                    weight: 2.5,
-                    fillColor: bldg.color,
-                    fillOpacity: 0.42
-                }).addTo(map);
-
-                polygon.bindPopup(
-                    `<b>${nodeInfo.name}</b><br><br>` +
-                    `<button onclick="showBuildingPhoto('${key}')" style="background:#16a34a; color:#ffffff; font-weight:bold; border:none; padding:6px 10px; border-radius:5px; cursor:pointer;">View Photo</button>`
-                );
-
-                polygon.bindTooltip(nodeInfo.name, {
-                    permanent: true,
-                    direction: 'center',
-                    className: 'building-label'
-                });
-            });
-
-            updateRoute();
-        }
-
-        function clearRouteLayers() {
-            if (!map) return;
-            if (optimalLayer) { map.removeLayer(optimalLayer); optimalLayer = null; }
-            if (focusLayer) { map.removeLayer(focusLayer); focusLayer = null; }
-            altLayers.forEach(layer => map.removeLayer(layer));
-            altLayers = [];
-        }
-
-        function highlightRouteCard(pathNodes, isOptimal, cardIndex) {
-            if (!map) return;
-            if (focusLayer) {
-                map.removeLayer(focusLayer);
-                focusLayer = null;
-            }
-
-            document.querySelectorAll('.route-card').forEach(el => el.classList.remove('inspected'));
-            const activeCard = document.querySelector(`.route-card[data-idx="${cardIndex}"]`);
-            if (activeCard && !isOptimal) {
-                activeCard.classList.add('inspected');
-            }
-
-            if (!isOptimal && Array.isArray(pathNodes)) {
-                const latLngs = pathNodes.map(n => [campusNodes[n].lat, campusNodes[n].lng]);
-                focusLayer = L.polyline(latLngs, {
-                    color: '#f59e0b',
-                    weight: 5,
-                    opacity: 0.95
-                }).addTo(map);
-                focusLayer.bringToFront();
-            }
-
-            if (optimalLayer) {
-                optimalLayer.bringToFront();
-            }
-        }
-
-        function toggleAlternatives() {
-            showAlternatives = !showAlternatives;
-            renderRouteDisplay();
-        }
-
-        function renderRouteDisplay() {
-            if (!lastRouteData || !map) return;
-
-            const outputEl = document.getElementById('route-output');
-            const toggleBtn = document.getElementById('alt-toggle-btn');
-
-            if (focusLayer) {
-                map.removeLayer(focusLayer);
-                focusLayer = null;
-            }
-            altLayers.forEach(layer => map.removeLayer(layer));
-            altLayers = [];
-
-            const optPath = lastRouteData.optimal.path;
-            const optDist = lastRouteData.optimal.distance;
-            const walkMins = lastRouteData.optimal.walk_minutes;
-            const hops = Math.max(0, optPath.length - 1);
-
-            document.getElementById('stat-dist').innerText = `${optDist} m`;
-            document.getElementById('stat-time').innerText = `~${walkMins} min`;
-            document.getElementById('stat-hops').innerText = `${hops}`;
-
-            if (toggleBtn) {
-                toggleBtn.innerText = showAlternatives ? "Hide Alternatives" : "Show Alternatives";
-            }
-
-            const optReadable = optPath.map(n => campusNodes[n].name).join(" ➔ ");
-            let cardsHtml = `
-                <div class="route-card optimal" data-idx="0" onclick="highlightRouteCard(lastRouteData.optimal.path, true, 0)">
-                    <div class="route-meta">
-                        <span>⭐ OPTIMAL PATH (A*)</span>
-                        <span>${optDist}m • ~${walkMins} min</span>
-                    </div>
-                    <div class="route-steps">${optReadable}</div>
-                </div>
-            `;
-
-            if (showAlternatives) {
-                let altNum = 1;
-                let cardIdx = 1;
-                (lastRouteData.alternatives || []).forEach(item => {
-                    const isSameAsOpt = JSON.stringify(item.path) === JSON.stringify(optPath);
-                    if (!isSameAsOpt) {
-                        const latLngs = item.path.map(n => [campusNodes[n].lat, campusNodes[n].lng]);
-                        const altPoly = L.polyline(latLngs, {
-                            color: '#38bdf8',
-                            weight: 3,
-                            opacity: 0.72
-                        }).addTo(map);
-                        altLayers.push(altPoly);
-
-                        const readable = item.path.map(n => campusNodes[n].name).join(" ➔ ");
-                        const currentIdx = cardIdx++;
-                        cardsHtml += `
-                            <div class="route-card" data-idx="${currentIdx}" onclick='highlightRouteCard(${JSON.stringify(item.path)}, false, ${currentIdx})'>
-                                <div class="route-meta">
-                                    <span>ALT ROUTE ${altNum++} (Click to spotlight)</span>
-                                    <span>${item.distance}m</span>
-                                </div>
-                                <div class="route-steps">${readable}</div>
-                            </div>
-                        `;
-                    }
-                });
-            }
-
-            if (optimalLayer) {
-                optimalLayer.bringToFront();
-            }
-
-            outputEl.innerHTML = cardsHtml;
-        }
-
-        async function updateRoute() {
-            const start = document.getElementById('start-select').value;
-            const dest = document.getElementById('dest-select').value;
-            const outputEl = document.getElementById('route-output');
-
-            clearRouteLayers();
-            outputEl.innerHTML = `<div style="color:#94a3b8; padding:6px;">Calculating A* optimal route via Python...</div>`;
-
-            try {
-                const res = await fetch('/api/route', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ start, dest })
-                });
-                const data = await res.json();
-
-                if (!res.ok) {
-                    outputEl.innerHTML = `<div style="color:#f87171; padding:6px;">${data.error || "No route found."}</div>`;
-                    return;
-                }
-
-                lastRouteData = data;
-                const optPath = data.optimal.path;
-                const optLatLngs = optPath.map(n => [campusNodes[n].lat, campusNodes[n].lng]);
-
-                if (map) {
-                    optimalLayer = L.polyline(optLatLngs, {
-                        color: '#16a34a',
-                        weight: 7,
-                        dashArray: '10, 8',
-                        opacity: 1.0
-                    }).addTo(map);
-                }
-
-                renderRouteDisplay();
-            } catch (err) {
-                outputEl.innerHTML = `<div style="color:#fbbf24; padding:6px;">Backend offline — run <b>python index.py</b> to compute routes.</div>`;
-            }
-        }
-
-        function showBuildingPhoto(nodeKey) {
-            const node = campusNodes[nodeKey];
-            if (!node) return;
-            document.getElementById('modal-overlay').style.display = 'flex';
-            document.getElementById('modal-image').style.display = 'block';
-            document.getElementById('qr-container').style.display = 'none';
-            document.getElementById('modal-title').innerText = "Campus View: " + node.name;
-            document.getElementById('modal-image').src = node.image;
-        }
-
-        function openQRCodeModal() {
-            document.getElementById('modal-overlay').style.display = 'flex';
-            document.getElementById('modal-image').style.display = 'none';
-            document.getElementById('qr-container').style.display = 'block';
-            document.getElementById('modal-title').innerText = "Mobile Prototype Evaluation QR";
-        }
-
-        function closeModal() {
-            document.getElementById('modal-overlay').style.display = 'none';
-        }
-
-        window.addEventListener('load', initMap);
-    </script>
+<div id="welcome-screen">
+<div class="welcome-card">
+<div class="mascot-wrapper" aria-hidden="true">
+<svg class="welcome-doll" viewBox="0 0 140 150" width="118" height="126" xmlns="http://www.w3.org/2000/svg">
+<circle cx="70" cy="75" r="58" fill="rgba(22, 163, 74, 0.16)" />
+<path d="M36 58 C34 26, 106 26, 104 58 L108 92 C108 98, 96 98, 94 90 L46 90 C44 98, 32 98, 32 92 Z" fill="#1e293b" />
+<path d="M46 92 L94 92 L102 132 C102 136, 38 136, 38 132 Z" fill="#16a34a" />
+<path d="M58 92 L70 105 L82 92 Z" fill="#bbf7d0" />
+<path d="M46 96 C34 102, 30 114, 36 120" stroke="#fde68a" stroke-width="9" stroke-linecap="round" fill="none" />
+<g class="doll-arm">
+<path d="M94 96 C108 86, 116 72, 114 58" stroke="#fde68a" stroke-width="9" stroke-linecap="round" fill="none" />
+<circle cx="114" cy="56" r="5.5" fill="#fde68a" />
+</g>
+<circle cx="70" cy="58" r="28" fill="#fde68a" />
+<path d="M42 54 C44 32, 96 32, 98 54 C88 44, 76 44, 70 50 C62 44, 50 44, 42 54 Z" fill="#1e293b" />
+<circle cx="92" cy="36" r="6" fill="#38bdf8" />
+<circle cx="99" cy="41" r="5" fill="#38bdf8" />
+<circle cx="60" cy="60" r="3.5" fill="#0f172a" />
+<circle cx="80" cy="60" r="3.5" fill="#0f172a" />
+<circle cx="61" cy="59" r="1.2" fill="#ffffff" />
+<circle cx="81" cy="59" r="1.2" fill="#ffffff" />
+<ellipse cx="53" cy="66" rx="4.5" ry="2.5" fill="#fda4af" opacity="0.75" />
+<ellipse cx="87" cy="66" rx="4.5" ry="2.5" fill="#fda4af" opacity="0.75" />
+<path d="M63 68 Q70 75 77 68" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" fill="none" />
+</svg>
+<span class="wave-badge">👋</span>
+</div>
+<div class="welcome-greeting">Welcome 👋</div>
+<h1 class="welcome-title">Ready to find your target?</h1>
+<p class="welcome-subtitle">Poojya Doddappa Appa College of Engineering • Please select who you are to continue:</p>
+<div class="role-tabs" role="tablist" aria-label="Visitor Role">
+<button type="button" class="role-tab" data-role="Student">Student</button>
+<button type="button" class="role-tab" data-role="Parent">Parent</button>
+<button type="button" class="role-tab" data-role="Fresher">Fresher</button>
+<button type="button" class="role-tab" data-role="Faculty">Faculty</button>
+<button type="button" class="role-tab" data-role="Other">Other</button>
+</div>
+<div id="name-prompt-box" class="name-prompt-box" style="display: none;">
+<label id="visitor-name-label" for="visitor-name-input" class="name-label">Enter your name:</label>
+<div class="name-input-row">
+<input type="text" id="visitor-name-input" class="name-input" placeholder="Type your name (e.g., Soumya)" />
+<button type="button" id="submit-name-btn" class="submit-name-btn">Submit</button>
+</div>
+</div>
+<div id="personalized-banner" class="personalized-banner" style="display: none;"></div>
+<button id="enter-map-btn" type="button" class="enter-map-btn" style="display: none;">Explore Campus Map ➔</button>
+</div>
+</div>
+<div class="top-hud">
+<div class="brand-row">
+<div class="pulse-dot"></div>
+<div>
+<h1 id="hud-title">PDA College Spatial Navigator</h1>
+<h2 id="hud-subtitle">A* Pathfinding • Campus Graph Engine</h2>
+</div>
+</div>
+<div class="stats-strip">
+<div class="stat-chip"><span>Optimal:</span><strong id="stat-dist">--</strong></div>
+<div class="stat-chip"><span>Walk:</span><strong id="stat-time">--</strong></div>
+<div class="stat-chip"><span>Hops:</span><strong id="stat-hops">--</strong></div>
+</div>
+</div>
+<div id="map"></div>
+<div id="dashboard">
+<div class="left-panel">
+<div id="route-output">Computing optimal path...</div>
+</div>
+<div class="right-panel">
+<div class="control-group">
+<label for="start-select">Start Location</label>
+<select id="start-select" onchange="updateRoute()">
+<option value="main_gate">Main Gate</option>
+<option value="canara_bank">Canara Bank</option>
+<option value="clock_tower">Clock Tower</option>
+<option value="cse_dept">CSE Department</option>
+<option value="library">PDA Library</option>
+<option value="mech_dept">Mechanical Dept</option>
+<option value="ece_dept">Electronics Dept</option>
+<option value="civil_dept">Civil Dept</option>
+<option value="canteen">College Canteen</option>
+</select>
+</div>
+<div class="control-group">
+<label for="dest-select">Destination</label>
+<select id="dest-select" onchange="updateRoute()">
+<option value="cse_dept">CSE Department</option>
+<option value="library">PDA Library</option>
+<option value="mech_dept">Mechanical Dept</option>
+<option value="ece_dept">Electronics Dept</option>
+<option value="civil_dept">Civil Dept</option>
+<option value="canteen">College Canteen</option>
+<option value="clock_tower">Clock Tower</option>
+</select>
+</div>
+<button id="alt-toggle-btn" class="qr-btn" style="background: rgba(30, 41, 59, 0.95); color: #38bdf8; border-color: rgba(56, 189, 248, 0.5);" onclick="toggleAlternatives()">Show Alternatives</button>
+<button class="qr-btn" onclick="openQRCodeModal()">Mobile QR</button>
+</div>
+</div>
+<div id="modal-overlay">
+<div id="modal-content">
+<h3 id="modal-title" style="color: #34d399; margin: 0 0 12px 0;">Campus View</h3>
+<img id="modal-image" src="" alt="Campus Building" style="max-width: 100%; max-height: 320px; height: auto; object-fit: contain; border-radius: 8px; display: none; margin: 0 auto 16px auto;" />
+<div id="qr-container" style="display: none; padding: 10px;">
+<p style="color: #cbd5e1; font-size: 13px; margin-bottom: 12px;">Scan to open the PDA Mini Map on your phone:</p>
+<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://naguresoumya-coder.github.io/pda-mini-map/" alt="QR Code" style="border-radius: 8px;" />
+</div>
+<div><button class="close-btn" onclick="closeModal()">Close</button></div>
+</div>
+</div>
+<script>
+let selectedRole = "", visitorName = "", isVerifiedVisitor = false;
+function refreshMapView() { if (typeof initMap === "function" && !window.campusMapInstance) initMap(); if (window.campusMapInstance) window.campusMapInstance.invalidateSize(true); }
+function setupWelcomeFlow() {
+const roleButtons = document.querySelectorAll('.role-tab'), promptBox = document.getElementById('name-prompt-box'), labelEl = document.getElementById('visitor-name-label');
+const inputEl = document.getElementById('visitor-name-input'), submitBtn = document.getElementById('submit-name-btn'), bannerEl = document.getElementById('personalized-banner');
+const enterBtn = document.getElementById('enter-map-btn'), hudSubtitle = document.getElementById('hud-subtitle');
+function applyGreeting() {
+const cleanName = inputEl ? inputEl.value.trim() : "";
+if (!selectedRole || !cleanName) { if (inputEl) inputEl.focus(); return; }
+visitorName = cleanName; isVerifiedVisitor = true;
+const greetingMessage = "Welcome, " + visitorName + " (" + selectedRole + ")!";
+if (bannerEl) { bannerEl.textContent = greetingMessage + " Ready to find your target?"; bannerEl.style.display = "block"; }
+if (enterBtn) enterBtn.style.display = "inline-block";
+if (hudSubtitle) hudSubtitle.textContent = greetingMessage + " • A* Campus Graph Engine";
+}
+roleButtons.forEach(btn => {
+btn.addEventListener('click', () => {
+selectedRole = btn.getAttribute('data-role') || "Visitor";
+roleButtons.forEach(t => t.classList.remove('active')); btn.classList.add('active');
+if (labelEl) labelEl.textContent = "Please enter your name (" + selectedRole + "):";
+if (promptBox) promptBox.style.display = "block";
+if (isVerifiedVisitor && visitorName) applyGreeting(); else if (inputEl) inputEl.focus();
+});
+});
+if (inputEl) {
+inputEl.addEventListener('input', () => { isVerifiedVisitor = false; if (enterBtn) enterBtn.style.display = "none"; if (bannerEl) bannerEl.style.display = "none"; });
+inputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyGreeting(); } });
+}
+if (submitBtn) submitBtn.addEventListener('click', applyGreeting);
+if (enterBtn) {
+enterBtn.addEventListener('click', () => {
+if (!isVerifiedVisitor || !selectedRole || !visitorName) return;
+const welcomeEl = document.getElementById('welcome-screen'); if (!welcomeEl) return;
+refreshMapView(); welcomeEl.classList.add('fade-out');
+setTimeout(() => { welcomeEl.style.display = "none"; refreshMapView(); setTimeout(refreshMapView, 150); }, 420);
+});
+}
+}
+document.addEventListener('DOMContentLoaded', setupWelcomeFlow);
+const campusNodes = {
+'main_gate': { name: "Main Gate", lat: 17.315551, lng: 76.833042, image: "images/gate.jpeg" },
+'canara_bank': { name: "Canara Bank", lat: 17.314940, lng: 76.834240, image: "images/bank.jpeg" },
+'clock_tower': { name: "Clock Tower", lat: 17.315180, lng: 76.834150, image: "images/clock.jpeg" },
+'cse_dept': { name: "CSE Department", lat: 17.315572, lng: 76.834229, image: "images/cs.jpeg" },
+'library': { name: "PDA Library", lat: 17.314671, lng: 76.834770, image: "images/lib.jpeg" },
+'mech_dept': { name: "Mechanical Dept", lat: 17.315307, lng: 76.835831, image: "images/mech.jpeg" },
+'ece_dept': { name: "Electronics Dept", lat: 17.315637, lng: 76.835071, image: "images/ele.jpeg" },
+'civil_dept': { name: "Civil Dept", lat: 17.314975, lng: 76.835164, image: "images/civil.jpeg" },
+'canteen': { name: "College Canteen", lat: 17.314597, lng: 76.835683, image: "images/canteen.jpeg" }
+};
+const campusBuildings = {
+'main_gate': { coords: [[17.31560, 76.83310], [17.31560, 76.83298], [17.31550, 76.83298], [17.31550, 76.83310]], color: "#FF9800" },
+'canara_bank': { coords: [[17.31500, 76.83430], [17.31500, 76.83418], [17.31488, 76.83418], [17.31488, 76.83430]], color: "#E91E63" },
+'clock_tower': { coords: [[17.31523, 76.83420], [17.31523, 76.83410], [17.31513, 76.83410], [17.31513, 76.83420]], color: "#9C27B0" },
+'cse_dept': { coords: [[17.31564, 76.83430], [17.31564, 76.83416], [17.31550, 76.83416], [17.31550, 76.83430]], color: "#4CAF50" },
+'library': { coords: [[17.31474, 76.83485], [17.31474, 76.83469], [17.31460, 76.83469], [17.31460, 76.83485]], color: "#2196F3" },
+'mech_dept': { coords: [[17.31538, 76.83591], [17.31538, 76.83575], [17.31523, 76.83575], [17.31523, 76.83591]], color: "#FF5722" },
+'ece_dept': { coords: [[17.31571, 76.83515], [17.31571, 76.83499], [17.31557, 76.83499], [17.31557, 76.83515]], color: "#00BCD4" },
+'civil_dept': { coords: [[17.31505, 76.83524], [17.31505, 76.83508], [17.31490, 76.83508], [17.31490, 76.83524]], color: "#8BC34A" },
+'canteen': { coords: [[17.31467, 76.83576], [17.31467, 76.83560], [17.31453, 76.83560], [17.31453, 76.83576]], color: "#FFEB3B" }
+};
+let map, optimalLayer = null, focusLayer = null, altLayers = [], lastRouteData = null, showAlternatives = false;
+function initMap() {
+if (typeof L === "undefined" || window.campusMapInstance) return;
+map = L.map('map', { center: [17.31515, 76.83440], zoom: 17.5, zoomControl: true, attributionControl: false });
+window.campusMapInstance = map;
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, attribution: 'Tiles &copy; Esri' }).addTo(map);
+Object.keys(campusBuildings).forEach(key => {
+const bldg = campusBuildings[key], nodeInfo = campusNodes[key];
+const polygon = L.polygon(bldg.coords, { color: bldg.color, weight: 2.5, fillColor: bldg.color, fillOpacity: 0.42 }).addTo(map);
+polygon.bindPopup(`<b>${nodeInfo.name}</b><br><br><button onclick="showBuildingPhoto('${key}')" style="background:#16a34a; color:#ffffff; font-weight:bold; border:none; padding:6px 10px; border-radius:5px; cursor:pointer;">View Photo</button>`);
+polygon.bindTooltip(nodeInfo.name, { permanent: true, direction: 'center', className: 'building-label' });
+});
+updateRoute();
+}
+function clearRouteLayers() {
+if (!map) return;
+if (optimalLayer) { map.removeLayer(optimalLayer); optimalLayer = null; }
+if (focusLayer) { map.removeLayer(focusLayer); focusLayer = null; }
+altLayers.forEach(layer => map.removeLayer(layer)); altLayers = [];
+}
+function highlightRouteCard(pathNodes, isOptimal, cardIndex) {
+if (!map) return;
+if (focusLayer) { map.removeLayer(focusLayer); focusLayer = null; }
+document.querySelectorAll('.route-card').forEach(el => el.classList.remove('inspected'));
+const activeCard = document.querySelector(`.route-card[data-idx="${cardIndex}"]`);
+if (activeCard && !isOptimal) activeCard.classList.add('inspected');
+if (!isOptimal && Array.isArray(pathNodes)) { focusLayer = L.polyline(pathNodes.map(n => [campusNodes[n].lat, campusNodes[n].lng]), { color: '#f59e0b', weight: 5, opacity: 0.95 }).addTo(map); focusLayer.bringToFront(); }
+if (optimalLayer) optimalLayer.bringToFront();
+}
+function toggleAlternatives() {
+showAlternatives = !showAlternatives;
+const toggleBtn = document.getElementById('alt-toggle-btn');
+if (toggleBtn) toggleBtn.innerText = showAlternatives ? "Hide Alternatives" : "Show Alternatives";
+renderRouteDisplay();
+}
+function renderRouteDisplay() {
+if (!lastRouteData || !lastRouteData.optimal) return;
+const outputEl = document.getElementById('route-output'), toggleBtn = document.getElementById('alt-toggle-btn');
+if (map && focusLayer) { map.removeLayer(focusLayer); focusLayer = null; }
+if (map) altLayers.forEach(layer => map.removeLayer(layer));
+altLayers = [];
+const optPath = lastRouteData.optimal.path || [], optDist = Math.round(Number(lastRouteData.optimal.distance || 0)), walkMins = Number(lastRouteData.optimal.walk_minutes || 0);
+document.getElementById('stat-dist').innerText = `${optDist} m`;
+document.getElementById('stat-time').innerText = `~${walkMins} min`;
+document.getElementById('stat-hops').innerText = `${Math.max(0, optPath.length - 1)}`;
+if (toggleBtn) toggleBtn.innerText = showAlternatives ? "Hide Alternatives" : "Show Alternatives";
+let cardsHtml = `<div class="route-card optimal" data-idx="0" onclick="highlightRouteCard(lastRouteData.optimal.path, true, 0)"><div class="route-meta"><span>⭐ OPTIMAL PATH (A*)</span><span>${optDist}m • ~${walkMins} min</span></div><div class="route-steps">${optPath.map(n => (campusNodes[n] ? campusNodes[n].name : n)).join(" ➔ ") || "Same location selected"}</div></div>`;
+if (showAlternatives) {
+let altNum = 1, cardIdx = 1;
+(lastRouteData.alternatives || []).forEach(item => {
+if (JSON.stringify(item.path) !== JSON.stringify(optPath)) {
+if (map) { const altPoly = L.polyline(item.path.map(n => [campusNodes[n].lat, campusNodes[n].lng]), { color: '#38bdf8', weight: 3, opacity: 0.72 }).addTo(map); altLayers.push(altPoly); }
+const currentIdx = cardIdx++;
+cardsHtml += `<div class="route-card" data-idx="${currentIdx}" onclick='highlightRouteCard(${JSON.stringify(item.path)}, false, ${currentIdx})'><div class="route-meta"><span>ALT ROUTE ${altNum++} (Click to spotlight)</span><span>${Math.round(Number(item.distance || 0))}m</span></div><div class="route-steps">${item.path.map(n => campusNodes[n].name).join(" ➔ ")}</div></div>`;
+}
+});
+}
+if (map && optimalLayer) optimalLayer.bringToFront();
+if (outputEl) outputEl.innerHTML = cardsHtml;
+}
+async function updateRoute() {
+const s = document.getElementById("start-select").value, d = document.getElementById("dest-select").value, out = document.getElementById("route-output");
+const g = {
+main_gate: { clock_tower: 130, canara_bank: 145, cse_dept: 125, ece_dept: 220 },
+canara_bank: { main_gate: 145, clock_tower: 45, library: 90, civil_dept: 110 },
+clock_tower: { main_gate: 130, canara_bank: 45, cse_dept: 40, ece_dept: 110, civil_dept: 115 },
+cse_dept: { main_gate: 125, clock_tower: 40, ece_dept: 80, civil_dept: 120 },
+library: { canara_bank: 90, civil_dept: 60, canteen: 110 },
+ece_dept: { main_gate: 220, clock_tower: 110, cse_dept: 80, mech_dept: 120, civil_dept: 105 },
+civil_dept: { canara_bank: 110, clock_tower: 115, cse_dept: 120, ece_dept: 105, library: 60, canteen: 80 },
+mech_dept: { ece_dept: 120, canteen: 140, civil_dept: 135 },
+canteen: { civil_dept: 80, library: 110, mech_dept: 140 }
+};
+const h = (a, b) => { const x = campusNodes[a], y = campusNodes[b], r = t => t * Math.PI / 180; return 12742000 * Math.asin(Math.sqrt(Math.sin(r(y.lat - x.lat) / 2) ** 2 + Math.cos(r(x.lat)) * Math.cos(r(y.lat)) * Math.sin(r(y.lng - x.lng) / 2) ** 2)); };
+const aStar = () => {
+if (s === d) return { path: [s], distance: 0 };
+const open = [{ f: h(s, d), g: 0, n: s, p: [s] }], best = { [s]: 0 };
+while (open.length) { open.sort((a, b) => a.f - b.f); const c = open.shift(); if (c.n === d) return { path: c.p, distance: c.g };
+for (const [k, w] of Object.entries(g[c.n] || {})) { const tg = c.g + w; if (tg < (best[k] ?? 1e9)) { best[k] = tg; open.push({ f: tg + h(k, d), g: tg, n: k, p: [...c.p, k] }); } }
+}
+return { path: [s, d], distance: Math.round(h(s, d)) };
+};
+const alts = () => {
+if (s === d) return [{ path: [s], distance: 0 }];
+const list = [], dfs = (c, p, vis, dist) => { if (c === d) return list.push({ path: [...p], distance: dist });
+for (const [k, w] of Object.entries(g[c] || {})) if (!vis.has(k)) { vis.add(k); p.push(k); dfs(k, p, vis, dist + w); p.pop(); vis.delete(k); }
+};
+dfs(s, [s], new Set([s]), 0);
+return (list.length ? list : [{ path: [s, d], distance: Math.round(h(s, d)) }]).sort((a, b) => a.distance - b.distance);
+};
+clearRouteLayers();
+if (out) out.innerHTML = `<div style="color:#94a3b8;padding:6px;">Calculating A* optimal route...</div>`;
+let payload = null;
+try {
+const ac = new AbortController(), t = setTimeout(() => ac.abort(), 1200);
+const r = await fetch("/api/route", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ start: s, dest: d }), signal: ac.signal });
+clearTimeout(t); if (r.ok) payload = await r.json();
+} catch (_) {}
+if (!payload || !payload.optimal) {
+const opt = aStar();
+payload = { optimal: { path: opt.path, distance: opt.distance, walk_minutes: Math.round((opt.distance / 80) * 10) / 10 }, alternatives: alts() };
+}
+lastRouteData = payload;
+if (map && lastRouteData.optimal.path.length) optimalLayer = L.polyline(lastRouteData.optimal.path.map(n => [campusNodes[n].lat, campusNodes[n].lng]), { color: "#16a34a", weight: 7, dashArray: "10, 8", opacity: 1 }).addTo(map);
+renderRouteDisplay();
+}
+function showBuildingPhoto(nodeKey) {
+const node = campusNodes[nodeKey]; if (!node) return;
+document.getElementById('modal-overlay').style.display = 'flex';
+document.getElementById('modal-image').style.display = 'block';
+document.getElementById('qr-container').style.display = 'none';
+document.getElementById('modal-title').innerText = "Campus View: " + node.name;
+document.getElementById('modal-image').src = node.image;
+}
+function openQRCodeModal() {
+document.getElementById('modal-overlay').style.display = 'flex';
+document.getElementById('modal-image').style.display = 'none';
+document.getElementById('qr-container').style.display = 'block';
+document.getElementById('modal-title').innerText = "Mobile Prototype Evaluation QR";
+}
+function closeModal() { document.getElementById('modal-overlay').style.display = 'none'; }
+window.addEventListener('load', initMap);
+</script>
 </body>
 </html>
